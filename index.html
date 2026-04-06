@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro - 番茄钟</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+.app{text-align:center;padding:20px;}
+.timer{width:300px;height:300px;border-radius:50%;background:linear-gradient(135deg,#1e293b,#0f172a);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 30px;box-shadow:0 0 60px rgba(239,68,68,0.2);}
+.time{font-size:4em;font-weight:600;color:#ef4444;font-family:'Courier New',monospace;}
+.label{font-size:1em;color:#64748b;margin-top:8px;}
+.controls{display:flex;gap:12px;justify-content:center;margin-bottom:30px;}
+.btn{padding:14px 28px;border:none;border-radius:8px;cursor:pointer;font-size:16px;font-weight:500;transition:all 0.2s;}
+.btn-primary{background:#ef4444;color:#fff;}
+.btn-primary:hover{background:#dc2626;}
+.btn-secondary{background:#1e293b;color:#e2e8f0;border:1px solid #334155;}
+.btn-secondary:hover{border-color:#ef4444;}
+.modes{display:flex;gap:8px;justify-content:center;}
+.mode-btn{padding:10px 20px;background:#1e293b;border:1px solid #334155;border-radius:8px;cursor:pointer;font-size:14px;color:#64748b;transition:all 0.2s;}
+.mode-btn:hover{border-color:#ef4444;}
+.mode-btn.active{background:#ef4444;border-color:#ef4444;color:#fff;}
+.stats{margin-top:30px;font-size:14px;color:#64748b;}
+.stats span{color:#ef4444;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1 style="font-size:2em;margin-bottom:30px">🍅 Pomodoro</h1>
+  
+  <div class="timer">
+    <div class="time" id="time">25:00</div>
+    <div class="label" id="label">专注时间</div>
+  </div>
+  
+  <div class="controls">
+    <button class="btn btn-primary" id="start-btn" onclick="toggle()">开始</button>
+    <button class="btn btn-secondary" onclick="reset()">重置</button>
+  </div>
+  
+  <div class="modes">
+    <div class="mode-btn active" onclick="setMode('work')">专注 25分</div>
+    <div class="mode-btn" onclick="setMode('short')">短休 5分</div>
+    <div class="mode-btn" onclick="setMode('long')">长休 15分</div>
+  </div>
+  
+  <div class="stats">
+    今日完成 <span id="count">0</span> 个番茄
+  </div>
+</div>
+
+<script>
+const modes = {
+  work: { time: 25 * 60, label: '专注时间' },
+  short: { time: 5 * 60, label: '短休息' },
+  long: { time: 15 * 60, label: '长休息' }
+};
+
+let currentMode = 'work';
+let timeLeft = modes.work.time;
+let isRunning = false;
+let interval = null;
+let count = parseInt(localStorage.getItem('pomodoro_count') || '0');
+
+function updateDisplay() {
+  const min = Math.floor(timeLeft / 60);
+  const sec = timeLeft % 60;
+  document.getElementById('time').textContent = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+  document.getElementById('label').textContent = modes[currentMode].label;
+  document.getElementById('count').textContent = count;
+}
+
+function toggle() {
+  if (isRunning) {
+    clearInterval(interval);
+    document.getElementById('start-btn').textContent = '继续';
+  } else {
+    interval = setInterval(() => {
+      timeLeft--;
+      if (timeLeft <= 0) {
+        clearInterval(interval);
+        isRunning = false;
+        document.getElementById('start-btn').textContent = '开始';
+        
+        if (currentMode === 'work') {
+          count++;
+          localStorage.setItem('pomodoro_count', count);
+          document.getElementById('count').textContent = count;
+        }
+        
+        updateDisplay();
+        return;
+      }
+      updateDisplay();
+    }, 1000);
+    document.getElementById('start-btn').textContent = '暂停';
+  }
+  isRunning = !isRunning;
+}
+
+function reset() {
+  clearInterval(interval);
+  isRunning = false;
+  timeLeft = modes[currentMode].time;
+  document.getElementById('start-btn').textContent = '开始';
+  updateDisplay();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  reset();
+  document.querySelectorAll('.mode-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', ['work', 'short', 'long'][i] === mode);
+  });
+}
+
+updateDisplay();
+</script>
+</body>
+</html>
